@@ -6,6 +6,10 @@
 launchers/itembank.command text eol=lf
 launchers/itembank.desktop text eol=lf
 
+# These reviewed artifacts are hashed byte for byte in VENDORED.md.
+vendor/katex/katex.min.css -text
+assets/vendor/codemirror/codemirror.bundle.js -text
+
 # Literal recovery diffs use a single space for an empty context line.
 # Preserve patch bytes rather than treating that grammar as source whitespace.
 *.patch -whitespace

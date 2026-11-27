@@ -27,6 +27,7 @@ Standard library only, same as everything else in scripts/.
 import argparse
 import ast
 import filecmp
+import hashlib
 import json
 import os
 import re
@@ -146,25 +147,55 @@ def gate_tests(source_only=False):
     return True, summary
 
 
-def gate_clean_tree():
-    """A test that rewrites tracked content edits the record it is checking.
+def tree_snapshot():
+    """Fingerprint the staged, unstaged and untracked work visible to Git."""
+    if shutil.which("git") is None:
+        return None
+    diff = ["diff", "--no-ext-diff", "--no-textconv", "--binary"]
+    commands = [
+        ["status", "--porcelain=v1", "-z", "--untracked-files=all"],
+        diff,
+        [*diff, "--cached"],
+        ["ls-files", "--others", "--exclude-standard", "-z"],
+    ]
+    status, unstaged, staged, untracked = [
+        subprocess.check_output(["git", *command], cwd=ROOT,
+                                stderr=subprocess.PIPE)
+        for command in commands
+    ]
+    untracked_hashes = []
+    for name in untracked.split(b"\0"):
+        if not name:
+            continue
+        path = os.path.join(ROOT, os.fsdecode(name))
+        if os.path.islink(path):
+            fingerprint = hashlib.sha256(os.fsencode(os.readlink(path)))
+        elif os.path.isfile(path):
+            fingerprint = hashlib.sha256()
+            with open(path, "rb") as stream:
+                for chunk in iter(lambda: stream.read(65536), b""):
+                    fingerprint.update(chunk)
+        else:
+            # Git treats an untracked nested repository as an opaque path.
+            continue
+        untracked_hashes.append((name, fingerprint.digest()))
+    return (status, hashlib.sha256(unstaged).digest(),
+            hashlib.sha256(staged).digest(), untracked_hashes)
 
-    `tests/file_fault_tracer.py` rewrote `14A-TRACER-REPORT.md` on every run,
-    so two commits carried a stray run's timings into unrelated work and a
-    third had to put 14A's numbers back. Ordered after the suite gate, so what
-    it reports is what the suite just did.
-    """
-    code, out = run(["git", "status", "--porcelain"])
-    if code != 0:
+
+def gate_clean_tree(before):
+    """Catch test writes while allowing existing local work."""
+    if before is None:
         return None, "git is not available here; CI still runs this gate"
-    dirty = [line for line in out.splitlines() if line.strip()]
-    if not dirty:
-        return True, "working tree clean"
-    _, diff = run(["git", "diff"])
-    return False, ("the suite left the working tree dirty:\n%s\n\n"
-                    "Write to a temp dir instead, or gate the write behind an "
-                    "explicit flag the way tests/file_fault_tracer.py does."
-                    "\n\n%s" % ("\n".join(dirty), diff.rstrip()))
+    try:
+        after = tree_snapshot()
+    except (OSError, subprocess.CalledProcessError):
+        return False, "could not read the Git worktree after the Python suite"
+    if before == after:
+        return True, "the Python suite left the Git worktree unchanged"
+    return False, ("The Git worktree changed while the Python suite ran. "
+                   "Write test output to a temp dir or require an explicit "
+                   "write flag, as tests/file_fault_tracer.py does.")
 
 
 def gate_js_tests(source_only=False):
@@ -358,6 +389,8 @@ def main():
         return 0
 
     failed, skipped = [], []
+    before_suite = None
+    snapshot_failed = False
     if args.source_only:
         print("source-only: fresh app archives, sample builds and dependency installation are deferred", flush=True)
     for gate_id, step, fn, slow in GATES:
@@ -371,7 +404,17 @@ def main():
             continue
         if slow:
             print("run     %-8s (slow)" % gate_id, flush=True)
-        ok, out = (fn(source_only=True) if args.source_only and gate_id in ("tests", "js") else fn())
+        if gate_id == "tests":
+            try:
+                before_suite = tree_snapshot()
+            except (OSError, subprocess.CalledProcessError):
+                snapshot_failed = True
+        if gate_id == "clean":
+            ok, out = ((False, "could not read the Git worktree before the Python suite")
+                       if snapshot_failed else fn(before_suite))
+        else:
+            ok, out = (fn(source_only=True)
+                       if args.source_only and gate_id in ("tests", "js") else fn())
         if ok is None:
             skipped.append(gate_id)
             print("skip    %-8s %s" % (gate_id, out), flush=True)

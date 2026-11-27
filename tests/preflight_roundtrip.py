@@ -16,8 +16,11 @@ import os
 import contextlib
 import io
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
+from pathlib import Path
 from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -80,6 +83,49 @@ check(len(ids) == len(set(ids)), "duplicate preflight gate id: %s" % ids)
 check(any(g[0] == "layers" and not g[3] for g in preflight.GATES),
       "core-layer gate is missing or skipped by --quick")
 check(set(preflight.LOCAL_ONLY) <= claimed, "local gate declarations are stale")
+
+# Existing local work is allowed, but the Python suite may not change it.
+if shutil.which("git") is not None:
+    with tempfile.TemporaryDirectory() as root, mock.patch.object(preflight, "ROOT", root):
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        tracked, untracked = Path(root) / "draft.txt", Path(root) / "notes.txt"
+        tracked.write_bytes(b"index\n")
+        subprocess.run(["git", "-c", "core.autocrlf=false", "add", "draft.txt"],
+                       cwd=root, check=True)
+        tracked.write_bytes(b"existing local draft\n")
+        untracked.write_bytes(b"existing notes\n")
+        before = preflight.tree_snapshot()
+        ok, _ = preflight.gate_clean_tree(before)
+        check(ok, "pre-existing staged and unstaged work failed the suite-write check")
+
+        tracked.write_bytes(b"a test overwrote the dirty file\n")
+        check(preflight.tree_snapshot()[0] == before[0],
+              "changed tracked fixture no longer exercises an unchanged Git status")
+        ok, _ = preflight.gate_clean_tree(before)
+        check(not ok, "suite-write check missed an overwrite of an already dirty tracked file")
+        tracked.write_bytes(b"existing local draft\n")
+
+        untracked.write_bytes(b"a test overwrote the existing notes\n")
+        ok, _ = preflight.gate_clean_tree(before)
+        check(not ok, "suite-write check missed an overwrite of an untracked file")
+        untracked.write_bytes(b"existing notes\n")
+
+        (Path(root) / "stray-output.txt").write_bytes(b"new test output\n")
+        ok, _ = preflight.gate_clean_tree(before)
+        check(not ok, "suite-write check missed a newly created untracked file")
+
+        def run_synthetic_suite():
+            tracked.write_bytes(b"changed by the Python suite\n")
+            return True, ""
+
+        gates = [("tests", "Synthetic Python suite", run_synthetic_suite, True),
+                 ("clean", "Synthetic suite-write check", preflight.gate_clean_tree, True)]
+        output = io.StringIO()
+        with mock.patch.object(preflight, "GATES", gates), \
+                mock.patch.object(sys, "argv", ["preflight.py"]), contextlib.redirect_stdout(output):
+            status = preflight.main()
+        check(status == 1 and "FAIL    clean" in output.getvalue(),
+              "preflight did not take its snapshot before launching the Python suite")
 
 # Static imports include nested and multiline statements. Strings, comments,
 # similarly named packages, and non-root clients must not trigger the gate.
