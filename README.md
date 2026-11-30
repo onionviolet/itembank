@@ -2,6 +2,8 @@
 
 A local tool for turning your own books and notes into question banks and graded quizzes. **The bigger "whole course" part is still being built; what runs today is the bank, quiz and tutor-session loop.**
 
+![A practice item in the browser: sort drinking-water parameters into primary or secondary standards, with the hint ladder below](docs/assets/quiz.png)
+
 ## Huh?
 
 I study from textbooks and lecture notes, and I wanted practice questions I could trust: written in plain markdown, checked by a program instead of my eyeballs, and scored without an AI getting to decide how I did. So itembank is a question-bank format plus a linter, a quiz server, and a pile of commands an AI tutor can drive. Everything stays on your disk. It needs Python 3.11 or newer and nothing else.
@@ -18,6 +20,13 @@ The origin story is dumb but real. An AI wrote me 21 questions in a format it in
 - **`day`, one screen for the whole day.** It reads a markdown study plan, shows every lane, counts a "floor" day (the smaller version) as unbroken, and flags a lane whose remaining work no longer fits the days it has left. Anki counts show up if Anki is open and quietly vanish if it isn't.
 - **Append-only evidence.** Attempts are events on disk. You can retract one with a reasoned compensating event, and `render` rebuilds the attempt files from the log.
 - **Works with no AI and no network.** Quizzes, scoring, lessons and reports all run offline. Short answers just queue until someone marks them (`GRADING.md` explains how to do it yourself, strictly).
+
+## How it grew
+
+- **July 26, 2026.** Day one: the format contract, the linter, option shuffling, short answers and `serve`, so a sitting lands on disk and can be graded.
+- **August.** About a thousand commits. Lessons inside banks, append-only evidence with honest deletion, a clean-machine restore drill, and the first public release, [v0.3.0](https://github.com/onionviolet/itembank/releases/tag/v0.3.0), on August 10.
+- **September.** Seven switchable looks, the start of the course workspace, learners settling their own parked short answers, then [v0.5.0](https://github.com/onionviolet/itembank/releases/tag/v0.5.0) on September 23 with mock exams (exact item mixes, optional time limits), review of missed items and a macOS app.
+- **October onward.** The runtime got split so only one module can score, and itembank became the engine under my study app.
 
 ## How?
 
