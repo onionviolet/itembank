@@ -10,6 +10,8 @@ I study from textbooks and lecture notes, and I wanted practice questions I coul
 
 The origin story is dumb but real. An AI wrote me 21 questions in a format it invented on the spot, and nothing noticed for days. So the format has a contract (`itembank spec`) and a linter that complains by item number.
 
+It pairs with [Lumen](https://github.com/onionviolet/lument): itembank is where banks get written and linted, and Lumen is where you study them.
+
 ## The fun parts
 
 - **The linter is the reviewer.** `lint` tells you exactly which item is wrong and why, including the quality stuff: a distractor that never says when it would be correct, or answers piling up on one letter.
@@ -26,7 +28,7 @@ The origin story is dumb but real. An AI wrote me 21 questions in a format it in
 - **July 26, 2026.** Day one: the format contract, the linter, option shuffling, short answers and `serve`, so a sitting lands on disk and can be graded.
 - **August.** About a thousand commits. Lessons inside banks, append-only evidence with honest deletion, a clean-machine restore drill, and the first public release, [v0.3.0](https://github.com/onionviolet/itembank/releases/tag/v0.3.0), on August 10.
 - **September.** Seven switchable looks, the start of the course workspace, learners settling their own parked short answers, then [v0.5.0](https://github.com/onionviolet/itembank/releases/tag/v0.5.0) on September 23 with mock exams (exact item mixes, optional time limits), review of missed items and a macOS app.
-- **October onward.** The runtime got split so only one module can score, and itembank became the engine under my study app.
+- **October onward.** The runtime got split so only one module can score, and itembank became the engine under [Lumen](https://github.com/onionviolet/lument), my study app.
 
 ## How?
 
