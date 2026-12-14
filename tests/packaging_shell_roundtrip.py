@@ -293,10 +293,25 @@ def force_kill(pid):
             pass
 
 
+def cargo_target_dir():
+    """Cargo's target directory: honors CARGO_TARGET_DIR and build.target-dir."""
+    try:
+        out = subprocess.run(
+            ["cargo", "metadata", "--format-version", "1", "--no-deps"],
+            cwd=os.path.join(ROOT, "src-tauri"), capture_output=True, text=True, timeout=120,
+        )
+        if out.returncode == 0:
+            return json.loads(out.stdout)["target_directory"]
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError):
+        pass
+    return os.path.join(ROOT, "src-tauri", "target")
+
+
 def shell_exe():
     """The built shell binary (debug first), or None when not built."""
-    for sub in ("target/debug", "target/release"):
-        p = os.path.join(ROOT, "src-tauri", sub, "itembank-shell.exe")
+    target = cargo_target_dir()
+    for sub in ("debug", "release"):
+        p = os.path.join(target, sub, "itembank-shell.exe")
         if os.path.exists(p):
             return p
     return None
