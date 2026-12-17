@@ -21,6 +21,12 @@ Binding documents:
 - `.planning/USER-VISION.md`: the user's goal verbatim. Never overwrite or summarize it; append dated statements only.
 - `.planning/AGENT-WORKFLOW.md`: cross-agent workflow. Read before consequential work, using its task-scoped reading modes.
 
+Research stays local. This repository is public, so research, scouts, competitor
+audits and agent briefs go in the Git-ignored `.planning/research/`, and tracked
+files get only the resulting decision, with no links to or accounts of what
+community members said. Notes missing from a checkout are in
+`.local/private-docs/` or in Git history before 2026-12-17.
+
 ## The four layers (boundaries are the design)
 
 ```

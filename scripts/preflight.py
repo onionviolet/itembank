@@ -347,6 +347,11 @@ def gate_summaries():
     return code == 0, out
 
 
+def gate_private_notes():
+    code, out = run([PY, "scripts/check_private_notes.py"])
+    return code == 0, out
+
+
 # (gate id, CI step or local check name, function, slow?)
 GATES = [
     ("size", "Python module size warning", gate_module_size, False),
@@ -364,6 +369,8 @@ GATES = [
     ("paths", "No machine-specific path in agent docs or config", gate_paths, False),
     ("summaries", "New plan summaries stay short and justified", gate_summaries,
      False),
+    ("private", "No research notes or Discord message links",
+     gate_private_notes, False),
     ("tests", "Test suite", gate_tests, True),
     ("clean", "The test suite left the working tree clean", gate_clean_tree,
      True),

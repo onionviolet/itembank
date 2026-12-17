@@ -67,3 +67,14 @@ _ia/
 .claude/hooks.json
 .claude/gsd-file-manifest.json
 .claude/gsd-install-state.json
+
+# Research, scouts and agent briefs stay on disk and out of this public
+# repository. Two files remain tracked because shipped code and skills cite
+# them. scripts/check_private_notes.py enforces the same list.
+/.planning/research/*
+!/.planning/research/2026-08-24-item-writing-standards.md
+!/.planning/research/phase-16/
+/.planning/research/phase-16/*
+!/.planning/research/phase-16/14-synthesis.md
+/.gsd/tmp/
+/.local/
