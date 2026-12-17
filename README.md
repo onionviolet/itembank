@@ -15,7 +15,7 @@ It pairs with [Lumen](https://github.com/onionviolet/lument): itembank is where 
 ## The fun parts
 
 - **The linter is the reviewer.** `lint` tells you exactly which item is wrong and why, including the quality stuff: a distractor that never says when it would be correct, or answers piling up on one letter.
-- **Nine question types.** Multiple choice, multi-select, table classification, ordering, drag-and-drop buckets, fill-in fields with numeric tolerances and unit conversion, short prose answers, interactive plots, and `check`, where you write code and it runs against hidden test cases.
+- **Nine question types.** Multiple choice, multi-select, table classification, ordering, drag-and-drop buckets, fill-in fields with numeric tolerances and unit conversion, short prose answers, interactive plots, and `check`, where you write code and it runs against hidden test cases (each one is a `CASE) input :: expected output` line in the bank).
 - **The key never reaches your browser early.** `serve` scores in the local process, writes every answer to disk as you go, and only reveals feedback after you answer.
 - **A key-free JSON session protocol.** `start`, `next`, `submit` and `report` let an AI tutor quiz you without ever seeing the answers. A model can suggest a mark on a short answer, but a suggestion can't settle one.
 - **A six-tier hint ladder.** Hints are authored in the bank and open one tier at a time, so a tutor can't just hand over the answer.
@@ -75,6 +75,8 @@ If you'd rather not do any of that, paste the repo URL into Claude Code or Codex
 
 ## Jank
 
+- `check` questions run your code directly on your machine. A time limit and an output cap catch accidents like an infinite loop. They won't stop code that's trying to do damage, so don't paste in anything you don't trust. The exact limits are in the `check` section of `itembank spec` (one string in the code, `HONEST_LIMITS_NOTE`).
+- `build` writes a plain HTML file, and browsers sandbox those, so it can't save your answers. Use `serve` for anything you want graded.
 - The "course" workspace (sources linked to cited objectives, a treatment picked per objective, next steps recommended from evidence) is a plan, not a feature. Pieces exist, and the contract is in `.planning/SOURCE-TO-COURSE.md`. Don't expect to drive it yet.
 - There's a Tauri desktop shell under `src-tauri/`, but the packaged app isn't a finished thing.
 - The repo carries a lot of planning docs and agent playbooks. I run it through AI agents, so it's noisy.
